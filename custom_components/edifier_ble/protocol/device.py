@@ -367,7 +367,9 @@ class EdifierDevice:
         frequencies = EQ_FREQUENCIES[self.model_name]
         size = 6 if self.model == "M60" else 4
         fmt = 3 if self.model == "M60" else 0x10
-        minimum = 2 + len(frequencies) * size + (4 if self.model == "M90" else 0)
+        # The date/name suffix is optional: a speaker with no saved custom profile
+        # reports the bands alone (38 bytes on M90, 38 on M60).
+        minimum = 2 + len(frequencies) * size
         if len(data) < minimum or data[:2] != bytes((fmt, len(frequencies))):
             raise ProtocolError("Unexpected custom EQ response")
         records = tuple(data[2 + index * size:2 + (index + 1) * size] for index in range(len(frequencies)))
@@ -468,9 +470,11 @@ class EdifierDevice:
         end = 2 + count * size
         if len(data) < end or data[:2] != bytes((3 if self.model == "M60" else 0x10, count)):
             raise ProtocolError("Unexpected custom EQ profile response")
-        if len(data) == end and self.model == "M60":
-            return ""
+        # A speaker without a saved custom EQ profile omits the date/name suffix:
+        # M60 reports exactly the bands, M90 is seen with a short or absent trailer.
         if len(data) < end + 4:
+            if self.model == "M90" or len(data) == end:
+                return ""
             raise ProtocolError("Missing custom EQ profile date")
         try:
             return data[end + 4:].decode("utf-8")

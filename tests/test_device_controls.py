@@ -24,7 +24,7 @@ def records_for(model: str) -> bytes:
             body += bytes((index, 0)) + frequency.to_bytes(2, "big") + bytes((6, 7))
         else:
             body += bytes((index,)) + frequency.to_bytes(2, "big") + bytes((6,))
-    return header + body + (b"\x00" * 4 if model == "M90" else b"")
+    return header + body
 
 
 class ControlTests(unittest.IsolatedAsyncioTestCase):
@@ -303,6 +303,11 @@ class ControlTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_eq_profile_name_without_a_name_is_empty_on_m60(self):
         device, _client = await self.connect("M60", AnswerAll(lambda data: (0xBB, data[1], 0x43, records_for("M60"))))
+        self.assertEqual(await device.read_eq_profile_name(), "")
+
+    async def test_eq_bands_and_profile_name_without_a_saved_profile_on_m90(self):
+        device, _client = await self.connect("M90", AnswerAll(lambda data: (0xBB, data[1], 0x43, records_for("M90"))))
+        self.assertEqual(await device._eq_gains(), (0.0,) * 9)
         self.assertEqual(await device.read_eq_profile_name(), "")
 
     async def test_eq_band_write_is_verified_on_both_models(self):
