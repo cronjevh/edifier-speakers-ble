@@ -19,13 +19,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: EdifierConfigEntry, asyn
 class EdifierText(EdifierEntity, TextEntity):
     """Editable stored names; neither changes HA's Device Registry label."""
 
-    _attr_native_min = 1
     _attr_native_max = 35
     _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(self, entry: EdifierConfigEntry, field: str) -> None:
         super().__init__(entry, field)
         self._field = field
+        # An unnamed custom EQ profile is reported as "" and must be a valid state.
+        self._attr_native_min = 0 if field == "eq_profile_name" else 1
 
     @property
     def available(self) -> bool:
